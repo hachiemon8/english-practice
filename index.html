@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>English Practice</title>
+<style>
+  :root{
+    --paper:#f3efe6; --ink:#16202b; --accent:#2f6f6a; --accent2:#b4540a;
+    --card:#ffffff; --muted:#7c8794; --rule:#e3ddd0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;user-select:none}
+  html,body{height:100%}
+  body{font-family:"Trebuchet MS","Hiragino Maru Gothic ProN","Segoe UI",system-ui,sans-serif;
+    background:var(--paper);color:var(--ink);min-height:100dvh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:40px 24px;gap:40px}
+  .title{text-align:center}
+  .title h1{font-size:clamp(28px,5vw,46px);letter-spacing:1px;margin-bottom:16px;line-height:1.1}
+  .title p{font-size:clamp(15px,2.4vw,20px);color:var(--muted)}
+  .cards{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;width:100%;max-width:880px}
+  .card{
+    flex:1 1 320px;max-width:400px;background:var(--card);border:2px solid var(--rule);
+    border-radius:28px;padding:38px 30px;cursor:pointer;text-decoration:none;color:inherit;
+    display:flex;flex-direction:column;gap:14px;transition:.15s;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+  .card:active{transform:scale(.97)}
+  .card .ico{font-size:54px}
+  .card h2{font-size:clamp(22px,3.4vw,30px)}
+  .card p{font-size:clamp(14px,2.2vw,17px);color:var(--muted);line-height:1.6}
+  .card.phonics{border-color:#cfe3e0}
+  .card.phonics .ico{color:var(--accent)}
+  .card.classroom{border-color:#f0d8c5}
+  .card.classroom .ico{color:var(--accent2)}
+  .go{margin-top:6px;font-weight:bold;font-size:16px;display:flex;align-items:center;gap:6px}
+  .card.phonics .go{color:var(--accent)}
+  .card.classroom .go{color:var(--accent2)}
+  .foot{font-size:13px;color:var(--muted);text-align:center;max-width:520px;line-height:1.7}
+  .tip{margin-top:4px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="title">
+    <h1>English Practice</h1>
+    <p>れんしゅうを えらんでね · Choose an activity</p>
+  </div>
+  <div class="cards">
+    <a class="card phonics" href="phonics.html">
+      <div class="ico">🔤</div>
+      <h2>Phonics</h2>
+      <p>音を聞いて、単語を書く練習。Phase 1〜5。<br>sun, sit, sock…</p>
+      <div class="go">はじめる →</div>
+    </a>
+    <a class="card classroom" href="classroom.html">
+      <div class="ico">🏫</div>
+      <h2>Classroom English</h2>
+      <p>先生のことばを聞いて書く練習。<br>あいさつ・体育・きゅうしょく…</p>
+      <div class="go">はじめる →</div>
+    </a>
+  </div>
+  <div class="foot">
+    iPadを よこむきに して つかってね。<br>
+    さいしょに ▶ を おすと 音が でます（音が でないときは 本体の 音量と サイレントを かくにん）。
+    <div class="tip">Tip: 共有ボタン →「ホーム画面に追加」で アプリのように つかえます。</div>
+  </div>
+</body>
+</html>

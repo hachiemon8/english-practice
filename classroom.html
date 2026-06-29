@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Classroom English — Listen &amp; Write</title>
+<style>
+  :root{
+    --ink:#16202b; --paper:#f3efe6; --rule:#c8d2dc; --mid:#e3b7b0;
+    --accent:#2f6f6a; --accent-soft:#dce9e7; --muted:#7c8794;
+    --teacher:#22303c; --student:#9aa6b2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{height:100%}
+  body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:var(--paper);
+    color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  header{flex:0 0 auto;padding:18px 36px 12px;display:flex;align-items:center;gap:18px;
+    border-bottom:1px solid rgba(0,0,0,.06)}
+  .brand{font-weight:bold;letter-spacing:.5px;font-size:22px;display:flex;align-items:baseline;gap:9px}
+  .brand small{font-size:12px;color:var(--muted);font-weight:normal;letter-spacing:1.5px;text-transform:uppercase}
+  .phases{display:flex;gap:10px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--rule);background:#fff;border-radius:999px;padding:10px 20px;
+    font-size:16px;color:var(--muted);cursor:pointer;transition:.15s;white-space:nowrap}
+  .chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{flex:1 1 auto;position:relative;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:10px 36px;min-height:0}
+  .counter{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:15px;
+    color:var(--muted);letter-spacing:3px;z-index:5}
+  .warn{position:absolute;top:16px;right:36px;font-size:13px;color:#b4540a;display:none;max-width:240px;text-align:right}
+  .stage{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding-top:30px}
+  /* 話者ラベル */
+  .who{display:flex;align-items:center;gap:12px;font-size:min(3.4vw,26px);font-weight:bold;
+    letter-spacing:1px;min-height:1.4em;color:var(--muted);opacity:0;transition:opacity .2s}
+  .who.show{opacity:1}
+  .who .badge{width:1.7em;height:1.7em;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;color:#fff;font-size:.8em}
+  .who.teacher .badge{background:var(--teacher)} .who.student .badge{background:var(--student)}
+  .who.teacher{color:var(--teacher)} .who.student{color:var(--student)}
+  /* 文の表示 + 4線 */
+  .line-wrap{position:relative;width:100%;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+  .sentence{font-family:"Comic Sans MS","Trebuchet MS",sans-serif;font-weight:bold;
+    font-size:min(8.5vw,12vh);line-height:1.15;color:var(--ink);text-align:center;
+    max-width:94vw;padding:0 .1em;transition:opacity .2s ease, transform .2s ease;
+    position:relative;z-index:2}
+  .sentence.blink{opacity:0;transform:translateY(10px)}
+  .fourline{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(90vw,1200px);height:min(20vw,28vh);z-index:1;pointer-events:none;opacity:.55}
+  .fourline .l{position:absolute;left:0;right:0;border-top:2px solid var(--rule)}
+  .fourline .l.top{top:0%} .fourline .l.mid{top:50%;border-top:2px dashed var(--mid)}
+  .fourline .l.base{top:84%} .fourline .l.bot{top:100%}
+  .hint{flex:0 0 auto;font-size:min(3.4vw,22px);color:var(--muted);min-height:1.3em;letter-spacing:.5px}
+  .idle{text-align:center;color:var(--muted);max-width:640px}
+  .idle h1{font-size:42px;margin-bottom:18px;color:var(--ink)}
+  .idle p{font-size:20px;line-height:1.65}
+  .controls{flex:0 0 auto;background:#fff;border-top:1px solid rgba(0,0,0,.07);
+    padding:20px 40px calc(20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:34px}
+  .transport{display:flex;align-items:center;gap:22px;flex:0 0 auto}
+  .btn{border:none;cursor:pointer;background:var(--accent-soft);color:var(--accent);border-radius:18px;
+    font-size:18px;font-weight:bold;padding:0 22px;height:58px;display:flex;align-items:center;gap:8px;transition:.12s}
+  .btn:active{transform:scale(.95)}
+  .btn.primary{background:var(--accent);color:#fff;height:82px;width:82px;border-radius:50%;
+    justify-content:center;padding:0;font-size:30px;box-shadow:0 8px 22px rgba(47,111,106,.38)}
+  .btn.ghost{background:transparent;color:var(--muted);font-size:17px}
+  .sliders{flex:1 1 auto;display:flex;gap:40px;max-width:860px}
+  .slider{flex:1 1 0;display:flex;flex-direction:column;gap:10px}
+  .slider .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
+  .slider .lab b{font-weight:bold} .slider .lab span{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:bold}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:10px;border-radius:5px;
+    background:linear-gradient(var(--accent),var(--accent)) no-repeat,#e7e2d6;background-size:50% 100%;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;
+    background:#fff;border:4px solid var(--accent);box-shadow:0 3px 8px rgba(0,0,0,.2)}
+  input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;background:#fff;
+    border:4px solid var(--accent);box-shadow:0 3px 8px rgba(0,0,0,.2)}
+  .opts{flex:0 0 auto;display:flex;flex-direction:column;gap:11px}
+  .toggle{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);cursor:pointer}
+  .toggle input{width:22px;height:22px;accent-color:var(--accent)}
+  select{border:1.5px solid var(--rule);border-radius:12px;padding:9px 12px;font-size:15px;
+    background:#fff;color:var(--ink);max-width:220px}
+  .rotate-hint{display:none;position:fixed;inset:0;background:var(--paper);z-index:99;
+    flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:40px}
+  .rotate-hint .ico{font-size:64px}
+  .rotate-hint h2{font-size:26px} .rotate-hint p{font-size:17px;color:var(--muted);max-width:360px;line-height:1.6}
+  .rotate-hint button{margin-top:10px;background:var(--accent);color:#fff;border:none;border-radius:14px;
+    padding:12px 26px;font-size:17px;font-weight:bold;cursor:pointer}
+  @media (max-aspect-ratio:1/1) and (max-width:900px){.rotate-hint{display:flex}}
+  @media (max-width:980px){.controls{flex-wrap:wrap;gap:18px;justify-content:center}
+    .sliders{order:3;flex-basis:100%;gap:28px}.opts{flex-direction:row;flex-wrap:wrap;justify-content:center}}
+</style>
+</head>
+<body>
+  <div class="rotate-hint">
+    <div class="ico">↻</div><h2>Turn the iPad sideways</h2>
+    <p>This activity works best in landscape. Rotate and stand the iPad on the desk.</p>
+    <button onclick="this.parentElement.style.display='none'">Use it anyway</button>
+  </div>
+
+  <header>
+    <div class="brand">Classroom English <small>listen &amp; write</small></div>
+    <div class="phases" id="phases"></div>
+  </header>
+
+  <main>
+    <div class="counter" id="counter"></div>
+    <div class="warn" id="warn">No speech voice on this device. Sentences still show.</div>
+    <div class="stage">
+      <div class="idle" id="idle">
+        <h1>Listen, then write.</h1>
+        <p>Tap play. You hear the teacher's words, then write them on your paper. The reply comes next. Set how fast it speaks and how long you get to write.</p>
+      </div>
+      <div id="liveBox" style="display:none;width:100%;flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px">
+        <div class="who" id="who"><span class="badge" id="whoBadge">T</span><span id="whoText">Teacher</span></div>
+        <div class="line-wrap">
+          <div class="fourline"><div class="l top"></div><div class="l mid"></div><div class="l base"></div><div class="l bot"></div></div>
+          <div class="sentence" id="sentence"></div>
+        </div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="controls">
+    <div class="transport">
+      <button class="btn ghost" id="prevBtn">◀ Back</button>
+      <button class="btn primary" id="playBtn">▶</button>
+      <button class="btn ghost" id="nextBtn">Skip ▶</button>
+    </div>
+    <div class="sliders">
+      <div class="slider"><div class="lab"><b>Speaking speed</b><span id="rateVal"></span></div>
+        <input type="range" id="rate" min="0.5" max="1.15" step="0.05" value="0.8"></div>
+      <div class="slider"><div class="lab"><b>Time to write (auto)</b><span id="gapVal"></span></div>
+        <input type="range" id="gap" min="2" max="14" step="0.5" value="6"></div>
+    </div>
+    <div class="opts">
+      <label class="toggle"><input type="checkbox" id="repeat" checked> Say twice</label>
+      <label class="toggle"><input type="checkbox" id="shuffle"> Shuffle</label>
+      <label class="toggle"><input type="checkbox" id="showHint" checked> Show meaning</label>
+      <select id="voiceSel" title="Voice"></select>
+    </div>
+  </div>
+
+<script>
+/* ===== データ: T/Sペア(英国式) + かな訳 ===== */
+const UNITS = {
+  "Everyday": [
+    ["T","Good morning, everyone.","おはよう、みなさん"],
+    ["S","Good morning, teacher.","おはよう、せんせい"],
+    ["T","How are you today?","きょうは げんき？"],
+    ["S","I'm fine, thank you.","げんきです、ありがとう"],
+    ["T","Sit down, please.","すわって ください"],
+    ["S","Okay.","はい"],
+    ["T","Listen carefully.","よく きいて"],
+    ["S","Yes, teacher.","はい、せんせい"],
+    ["T","Put your hand up.","てを あげて"],
+    ["S","Can I go to the toilet?","トイレに いって いい？"],
+    ["T","Line up at the door.","ドアの ところに ならんで"],
+    ["S","I'm ready.","じゅんび できた"],
+    ["T","Tidy up now.","かたづけて"],
+    ["S","I've finished.","おわりました"],
+    ["T","Well done!","よく できました"],
+    ["S","Thank you!","ありがとう"],
+  ],
+  "Q & A": [
+    ["T","Are you listening?","きいてる？"],
+    ["S","Yes, I am.","はい、きいてます"],
+    ["T","Do you understand?","わかった？"],
+    ["S","No, I don't.","いいえ、わかりません"],
+    ["T","Can you say it again?","もういちど いって"],
+    ["S","Sorry, I don't know.","ごめんなさい、わかりません"],
+    ["T","Whose turn is it?","だれの ばん？"],
+    ["S","It's my turn.","わたしの ばん"],
+    ["T","Are you finished?","おわった？"],
+    ["S","Not yet.","まだです"],
+    ["T","What page are we on?","なんページ？"],
+    ["S","I need help, please.","てつだって ください"],
+    ["T","Quiet, please.","しずかに して"],
+    ["S","Excuse me.","すみません"],
+    ["T","Are you okay?","だいじょうぶ？"],
+    ["S","I don't feel well.","ぐあいが わるい"],
+  ],
+  "PE / Gym": [
+    ["T","Find a space.","ばしょを みつけて"],
+    ["S","Like this?","こんなふう？"],
+    ["T","Stand up straight.","まっすぐ たって"],
+    ["T","Hands on your hips.","こしに てを あてて"],
+    ["T","Touch your toes.","つまさきを さわって"],
+    ["T","Reach up high.","たかく のばして"],
+    ["T","Jump on the spot.","その ばで ジャンプ"],
+    ["T","Run on the spot.","その ばで はしって"],
+    ["T","Stretch your arms.","うでを のばして"],
+    ["T","Bend your knees.","ひざを まげて"],
+    ["T","Off you go!","はじめて！"],
+    ["S","I can do it!","できる！"],
+    ["T","Slow down.","ゆっくり"],
+    ["T","Freeze!","ストップ！"],
+    ["S","I'm tired.","つかれた"],
+    ["T","Line up, well done.","ならんで、よく できました"],
+  ],
+  "Dance / Music": [
+    ["T","Find the beat.","リズムを かんじて"],
+    ["T","Clap your hands.","てを たたいて"],
+    ["T","Stamp your feet.","あしを ふみならして"],
+    ["T","Turn around.","まわって"],
+    ["T","Move to the music.","おんがくに あわせて うごいて"],
+    ["S","Like this?","こんなふう？"],
+    ["T","Step to the side.","よこに ステップ"],
+    ["T","Spin slowly.","ゆっくり まわって"],
+    ["T","Sing along.","いっしょに うたって"],
+    ["T","Sing louder.","もっと おおきく うたって"],
+    ["T","A little quieter.","もう すこし しずかに"],
+    ["S","I don't know this song.","この うた しらない"],
+    ["T","Follow me.","まねして"],
+    ["T","Hold hands.","てを つないで"],
+    ["T","Make a circle.","わに なって"],
+    ["S","That was fun!","たのしかった！"],
+  ],
+  "Cooking": [
+    ["T","Wash your hands.","てを あらって"],
+    ["T","Put on your apron.","エプロンを つけて"],
+    ["T","Roll up your sleeves.","そでを まくって"],
+    ["T","Pour the milk.","ミルクを いれて"],
+    ["T","Mix it well.","よく まぜて"],
+    ["T","Stir slowly.","ゆっくり かきまぜて"],
+    ["T","Cut carefully.","きをつけて きって"],
+    ["S","Can I help?","てつだって いい？"],
+    ["T","Add some sugar.","さとうを いれて"],
+    ["T","Taste it.","あじみして"],
+    ["S","It's yummy!","おいしい！"],
+    ["T","Wait for it to cool.","さめるまで まって"],
+    ["T","Be careful, it's hot.","あついから きをつけて"],
+    ["S","I spilled it.","こぼしちゃった"],
+    ["T","Never mind, wipe it up.","だいじょうぶ、ふいて"],
+    ["T","Tidy up together.","いっしょに かたづけよう"],
+  ],
+  "Art": [
+    ["T","Choose a colour.","いろを えらんで"],
+    ["T","Pick up your brush.","ふでを もって"],
+    ["T","Draw a circle.","まるを かいて"],
+    ["T","Colour it in.","いろを ぬって"],
+    ["T","Cut along the line.","せんに そって きって"],
+    ["T","Glue it here.","ここに のりで はって"],
+    ["T","Fold the paper.","かみを おって"],
+    ["S","Can I have more paper?","かみを もう いちまい いい？"],
+    ["T","Share the crayons.","クレヨンを わけあって"],
+    ["S","I've finished mine.","できました"],
+    ["T","Don't make a mess.","ちらかさないで"],
+    ["T","Let it dry.","かわかして"],
+    ["T","Show me your work.","さくひんを みせて"],
+    ["S","Do you like it?","すき？"],
+    ["T","It's lovely!","すてきね！"],
+    ["T","Clean your brush.","ふでを あらって"],
+  ],
+  "Reading & Writing": [
+    ["T","Open your book.","ほんを ひらいて"],
+    ["T","Turn the page.","ページを めくって"],
+    ["T","Read it out loud.","こえに だして よんで"],
+    ["T","Point to the word.","ことばを ゆびさして"],
+    ["T","Sound it out.","おとに わけて よんで"],
+    ["S","What does this mean?","これ どういう いみ？"],
+    ["T","Pick up your pencil.","えんぴつを もって"],
+    ["T","Write your name.","なまえを かいて"],
+    ["T","Start with a capital.","おおもじで はじめて"],
+    ["T","Leave a space.","あいだを あけて"],
+    ["T","Full stop here.","ここで まる"],
+    ["S","How do you spell it?","どう つづるの？"],
+    ["T","Rub it out.","けして"],
+    ["T","Underline the title.","タイトルに せんを ひいて"],
+    ["S","I've done it.","できました"],
+    ["T","Lovely handwriting!","じが きれい！"],
+  ],
+  "Maths": [
+    ["T","Count to ten.","じゅうまで かぞえて"],
+    ["T","Count the blocks.","ブロックを かぞえて"],
+    ["T","How many are there?","いくつ ある？"],
+    ["S","There are five.","いつつ あります"],
+    ["T","Add them together.","ぜんぶ たして"],
+    ["T","Take away two.","ふたつ ひいて"],
+    ["T","What's the answer?","こたえは？"],
+    ["S","I don't know.","わかりません"],
+    ["T","Which is bigger?","どっちが おおきい？"],
+    ["T","Which is smaller?","どっちが ちいさい？"],
+    ["T","Put them in order.","じゅんばんに ならべて"],
+    ["T","Draw a line here.","ここに せんを ひいて"],
+    ["T","Check your answer.","こたえを たしかめて"],
+    ["S","Is this right?","これで あってる？"],
+    ["T","Well done, that's correct.","せいかい、よく できました"],
+    ["T","Try the next one.","つぎを やってみて"],
+  ],
+  "Rules": [
+    ["T","Eyes on me.","こっちを みて"],
+    ["T","Stop talking.","おしゃべりを やめて"],
+    ["T","No talking, please.","しゃべらないで"],
+    ["T","Hands to yourself.","てを ださないで"],
+    ["T","Sit up properly.","ちゃんと すわって"],
+    ["T","Wait your turn.","じゅんばんを まって"],
+    ["T","Put that away.","それを しまって"],
+    ["S","Sorry, teacher.","ごめんなさい、せんせい"],
+    ["T","You're late.","ちこくですよ"],
+    ["S","I'm sorry I'm late.","おくれて ごめんなさい"],
+    ["T","Walk, don't run.","はしらないで あるいて"],
+    ["T","Settle down.","おちついて"],
+    ["T","That's enough.","もう やめなさい"],
+    ["T","Last warning.","これで さいご ですよ"],
+    ["T","Look at me when I'm talking.","はなしてる ときは みて"],
+    ["S","Yes, teacher. Sorry.","はい、ごめんなさい"],
+  ],
+  "Lining up": [
+    ["T","Line up, please.","ならんで ください"],
+    ["T","Line up in twos.","ふたりずつ ならんで"],
+    ["T","Make a straight line.","まっすぐ ならんで"],
+    ["T","Stand behind me.","わたしの うしろに たって"],
+    ["T","Follow the leader.","せんとうの ひとに ついて"],
+    ["T","Sit in a circle.","わに なって すわって"],
+    ["T","Cross your legs.","あしを くんで すわって"],
+    ["T","Face the front.","まえを むいて"],
+    ["T","Change your shoes.","うわばきに はきかえて"],
+    ["S","Where are my shoes?","くつ どこ？"],
+    ["T","Get changed for PE.","たいそうふくに きがえて"],
+    ["T","Hang up your coat.","コートを かけて"],
+    ["T","Push in your chair.","いすを いれて"],
+    ["S","I'm ready now.","じゅんび できた"],
+    ["T","Quietly, in a line.","しずかに、いちれつで"],
+    ["T","Off we go.","いきましょう"],
+  ],
+  "Playtime": [
+    ["S","Can I play?","いれて？"],
+    ["S","Yes, come on!","いいよ、おいで！"],
+    ["S","Sorry, not now.","ごめん、いまは だめ"],
+    ["S","It's my turn.","ぼくの ばん"],
+    ["S","Wait for me!","まって！"],
+    ["S","You're it!","おにごっこの おに！"],
+    ["S","Chase me!","おいかけて！"],
+    ["S","That's not fair.","ずるいよ"],
+    ["S","Let's swap.","こうかん しよう"],
+    ["S","Are you okay?","だいじょうぶ？"],
+    ["S","Stop it, please.","やめてよ"],
+    ["S","I don't like that.","それ いやだ"],
+    ["S","Let's be friends.","ともだちに なろう"],
+    ["S","Do you want to share?","わけっこ する？"],
+    ["S","Good game!","たのしかった！"],
+    ["S","See you tomorrow.","また あした"],
+  ],
+  "Lunch": [
+    ["T","Line up for lunch.","おひるごはん、ならんで"],
+    ["T","Get your tray.","トレーを とって"],
+    ["T","Wait in the queue.","れつで まって"],
+    ["T","What would you like?","なにに する？"],
+    ["S","This one, please.","これ ください"],
+    ["S","No, thank you.","いいえ、けっこうです"],
+    ["T","A little or a lot?","すこし？ たくさん？"],
+    ["S","Just a little, please.","すこしだけ ください"],
+    ["T","Find a seat.","せきを みつけて"],
+    ["T","Tuck in!","めしあがれ！"],
+    ["S","Can I have some more?","おかわり できる？"],
+    ["S","I'm full.","おなか いっぱい"],
+    ["T","Scrape your plate.","おさらを からにして"],
+    ["T","Stack your tray here.","トレーを ここに かさねて"],
+    ["S","Thank you for the food.","ごちそうさま"],
+    ["T","Push in your chair.","いすを いれて"],
+  ],
+};
+const NAMES = Object.keys(UNITS);
+
+let unit = NAMES[0], queue=[], idx=-1, playing=false, timer=null;
+let voices=[], chosenVoice=null;
+const $=id=>document.getElementById(id);
+const idleEl=$("idle"), liveBox=$("liveBox"),
+      whoEl=$("who"), whoBadge=$("whoBadge"), whoText=$("whoText"),
+      sentEl=$("sentence"), hintEl=$("hint"), counterEl=$("counter"),
+      playBtn=$("playBtn"), rate=$("rate"), gap=$("gap"),
+      rateVal=$("rateVal"), gapVal=$("gapVal"),
+      repeatEl=$("repeat"), shuffleEl=$("shuffle"), showHintEl=$("showHint"),
+      voiceSel=$("voiceSel"), warn=$("warn");
+
+/* フェーズchips */
+const phasesWrap=$("phases");
+NAMES.forEach(n=>{
+  const b=document.createElement("button");
+  b.className="chip"; b.textContent=n;
+  b.setAttribute("aria-pressed", n===unit);
+  b.onclick=()=>{ unit=n; [...phasesWrap.children].forEach(c=>c.setAttribute("aria-pressed",c===b)); rebuild(); };
+  phasesWrap.appendChild(b);
+});
+
+function rebuild(){
+  stop();
+  queue = UNITS[unit].map((r,i)=>({sp:r[0],en:r[1],jp:r[2],i}));
+  if(shuffleEl.checked){
+    // ペアを壊さないため、Tと次のSをまとめてシャッフルは複雑なので単純シャッフル
+    for(let i=queue.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[queue[i],queue[j]]=[queue[j],queue[i]];}
+  }
+  idx=-1; updateCounter(); showIdle();
+}
+function showIdle(){ idleEl.style.display="block"; liveBox.style.display="none"; }
+function updateCounter(){ counterEl.textContent = idx>=0 ? `${idx+1} / ${queue.length}  ·  ${unit}` : ""; }
+
+/* ===== 音声: 英国(UK)女性を最優先 ===== */
+function loadVoices(){
+  voices = speechSynthesis.getVoices();
+  const enGB = voices.filter(v=>/en[-_]GB/i.test(v.lang));
+  const enAny= voices.filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const fem=/female|woman|kate|serena|stephanie|martha|amelie|fiona|kathy|sonia|libby|hazel|hollie|female|samantha|victoria/i;
+  // 優先順: UK女性 → UK何でも → 英語女性 → 英語何でも
+  const ukFem=enGB.filter(v=>fem.test(v.name));
+  const enFem=enAny.filter(v=>fem.test(v.name));
+  const pool=[...new Set([...ukFem, ...enGB, ...enFem, ...enAny])];
+  voiceSel.innerHTML="";
+  if(pool.length===0){ warn.style.display="block"; } else warn.style.display="none";
+  pool.forEach(v=>{
+    const o=document.createElement("option");
+    const gb=/en[-_]GB/i.test(v.lang)?" 🇬🇧":"";
+    o.value=v.name; o.textContent=v.name.replace(/Microsoft|Google/gi,"").trim()+gb;
+    voiceSel.appendChild(o);
+  });
+  chosenVoice = pool[0]||voices[0]||null;
+  if(chosenVoice) voiceSel.value=chosenVoice.name;
+}
+speechSynthesis.onvoiceschanged=loadVoices; loadVoices();
+voiceSel.onchange=()=>{ chosenVoice=voices.find(v=>v.name===voiceSel.value)||chosenVoice; };
+
+function speak(text, cb){
+  if(!chosenVoice || !('speechSynthesis' in window)){
+    const est=Math.max(900, text.length*65/parseFloat(rate.value));
+    if(cb) setTimeout(cb, est); return;
+  }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.voice=chosenVoice; u.lang=chosenVoice.lang||"en-GB";
+  u.rate=parseFloat(rate.value); u.pitch=1.04;
+  let done=false; const go=()=>{ if(!done){done=true; cb&&cb();} };
+  u.onend=go; u.onerror=go;
+  setTimeout(go, 1200 + text.length*90/parseFloat(rate.value));
+  speechSynthesis.speak(u);
+}
+
+function render(item){
+  const isT=item.sp==="T";
+  whoEl.className="who show "+(isT?"teacher":"student");
+  whoBadge.textContent=item.sp; whoText.textContent=isT?"Teacher":"You";
+  sentEl.classList.add("blink");
+  setTimeout(()=>{ sentEl.textContent=item.en; sentEl.classList.remove("blink"); },120);
+  hintEl.textContent = showHintEl.checked ? item.jp : "";
+}
+
+/* 文の長さに応じた「書く時間」(ミリ秒)。スライダー値=基準、文字数で伸び、上限あり */
+function writeTimeMs(text){
+  const base = parseFloat(gap.value);             // スライダー値=基準秒(短文向け)
+  const n = (text||"").replace(/\s/g,"").length;  // スペース除く文字数
+  const extra = Math.max(0, n - 5) * 0.45;        // 5文字超は1文字0.45秒加算
+  let sec = base + extra;
+  const cap = base * 2.6;                          // 上限=基準の2.6倍
+  if(sec > cap) sec = cap;
+  return sec * 1000;
+}
+
+function playFrom(i){
+  idx=i;
+  if(idx>=queue.length){ stop(); idx=queue.length-1; updateCounter(); return; }
+  idleEl.style.display="none"; liveBox.style.display="flex";
+  const item=queue[idx]; render(item); updateCounter();
+  const afterSpeak=()=>{ if(!playing)return;
+    timer=setTimeout(()=>{ if(playing) playFrom(idx+1); }, writeTimeMs(item.en)); };
+  speak(item.en, ()=>{ if(!playing)return;
+    if(repeatEl.checked){ timer=setTimeout(()=>speak(item.en, afterSpeak), 500); }
+    else afterSpeak();
+  });
+}
+function play(){ if(queue.length===0)rebuild(); playing=true; playBtn.textContent="❚❚";
+  if(idx<0||idx>=queue.length) playFrom(0); else playFrom(idx); }
+function pause(){ playing=false; playBtn.textContent="▶"; clearTimeout(timer); speechSynthesis.cancel(); }
+function stop(){ pause(); }
+playBtn.onclick=()=> playing?pause():play();
+$("nextBtn").onclick=()=>{ clearTimeout(timer); speechSynthesis.cancel();
+  if(playing) playFrom(Math.min(idx+1,queue.length-1)); else { idx=Math.min(idx+1,queue.length-1); preview(); } };
+$("prevBtn").onclick=()=>{ clearTimeout(timer); speechSynthesis.cancel();
+  idx=Math.max(idx-1,0); if(playing) playFrom(idx); else preview(); };
+function preview(){ if(idx<0)idx=0; idleEl.style.display="none"; liveBox.style.display="flex";
+  const item=queue[idx]; render(item); updateCounter(); speak(item.en); }
+
+function paint(el){const min=+el.min,max=+el.max,v=+el.value;el.style.backgroundSize=((v-min)/(max-min)*100)+"% 100%";}
+function sync(){ rateVal.textContent=(+rate.value).toFixed(2)+"×"; gapVal.textContent="base "+(+gap.value).toFixed(1)+" s"; paint(rate); paint(gap); }
+rate.oninput=sync; gap.oninput=sync;
+shuffleEl.onchange=rebuild;
+showHintEl.onchange=()=>{ if(idx>=0) hintEl.textContent=showHintEl.checked?queue[idx].jp:""; };
+
+sync(); rebuild();
+</script>
+</body>
+</html>

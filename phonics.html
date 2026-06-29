@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Phonics Listen &amp; Write</title>
+<style>
+  :root{
+    --ink:#16202b;
+    --paper:#f3efe6;
+    --rule:#c8d2dc;
+    --mid:#e3b7b0;
+    --accent:#2f6f6a;
+    --accent-soft:#dce9e7;
+    --muted:#7c8794;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;user-select:none}
+  html,body{height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    display:flex;flex-direction:column;
+    height:100dvh;
+    overflow:hidden;
+  }
+  /* ===== ヘッダー ===== */
+  header{
+    flex:0 0 auto;
+    padding:18px 36px 12px;
+    display:flex;align-items:center;gap:18px;
+    border-bottom:1px solid rgba(0,0,0,.06);
+  }
+  .brand{
+    font-weight:bold;letter-spacing:.5px;font-size:22px;color:var(--ink);
+    display:flex;align-items:baseline;gap:9px;
+  }
+  .brand small{font-size:12px;color:var(--muted);font-weight:normal;letter-spacing:1.5px;text-transform:uppercase}
+  .phases{display:flex;gap:10px;flex:1;justify-content:flex-end}
+  .chip{
+    border:1.5px solid var(--rule);background:#fff;border-radius:999px;
+    padding:10px 22px;font-size:17px;color:var(--muted);cursor:pointer;
+    transition:.15s;white-space:nowrap;
+  }
+  .chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* ===== メイン: 単語 ===== */
+  main{
+    flex:1 1 auto;position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:10px 36px;min-height:0;
+  }
+  .counter{
+    position:absolute;top:16px;left:50%;transform:translateX(-50%);
+    font-size:16px;color:var(--muted);letter-spacing:3px;
+  }
+  .stage{
+    width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  }
+  .word-wrap{position:relative;width:100%;flex:1 1 auto;min-height:0;
+    display:flex;align-items:center;justify-content:center}
+  .word{
+    font-family:"Comic Sans MS","Trebuchet MS",sans-serif;
+    font-weight:bold;
+    /* iPad横の高さに合わせて巨大化 */
+    font-size:min(26vw, 34vh);
+    line-height:1;
+    color:var(--ink);
+    letter-spacing:2px;
+    padding:0 .12em;
+    transition:opacity .2s ease, transform .2s ease;
+    position:relative;z-index:2;
+    transform:translateY(5%);
+  }
+  .word.blink{opacity:0;transform:translateY(5%) translateY(10px)}
+  .fourline{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(82vw,1100px);height:min(30vw,40vh);z-index:1;pointer-events:none}
+  .fourline .l{position:absolute;left:0;right:0;border-top:2px solid var(--rule)}
+  .fourline .l.top{top:0%}
+  .fourline .l.mid{top:50%;border-top:2px dashed var(--mid)}
+  .fourline .l.base{top:88%}
+  .fourline .l.bot{top:100%}
+  .sound{
+    flex:0 0 auto;
+    font-size:min(5vw,34px);color:var(--accent);
+    letter-spacing:8px;text-transform:lowercase;min-height:1.3em;
+    font-weight:bold;
+  }
+  .idle{text-align:center;color:var(--muted);max-width:640px}
+  .idle h1{font-size:44px;margin-bottom:18px;color:var(--ink)}
+  .idle p{font-size:21px;line-height:1.65}
+  /* ===== コントロール: 横一列 ===== */
+  .controls{
+    flex:0 0 auto;
+    background:#fff;
+    border-top:1px solid rgba(0,0,0,.07);
+    padding:20px 40px calc(20px + env(safe-area-inset-bottom));
+    display:flex;align-items:center;gap:36px;
+  }
+  .transport{display:flex;align-items:center;gap:24px;flex:0 0 auto}
+  .btn{
+    border:none;cursor:pointer;background:var(--accent-soft);color:var(--accent);
+    border-radius:18px;font-size:19px;font-weight:bold;padding:0 24px;height:60px;
+    display:flex;align-items:center;gap:8px;transition:.12s;
+  }
+  .btn:active{transform:scale(.95)}
+  .btn.primary{
+    background:var(--accent);color:#fff;height:84px;width:84px;border-radius:50%;
+    justify-content:center;padding:0;font-size:32px;box-shadow:0 8px 22px rgba(47,111,106,.38);
+  }
+  .btn.ghost{background:transparent;color:var(--muted);font-size:18px}
+  /* スライダー群: 中央で大きく */
+  .sliders{flex:1 1 auto;display:flex;gap:44px;max-width:880px}
+  .slider{flex:1 1 0;display:flex;flex-direction:column;gap:10px}
+  .slider .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:18px}
+  .slider .lab b{font-weight:bold;color:var(--ink)}
+  .slider .lab span{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:bold}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;height:10px;border-radius:5px;
+    background:linear-gradient(var(--accent),var(--accent)) no-repeat,#e7e2d6;
+    background-size:50% 100%;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:40px;height:40px;border-radius:50%;
+    background:#fff;border:4px solid var(--accent);box-shadow:0 3px 8px rgba(0,0,0,.2);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:40px;height:40px;border-radius:50%;background:#fff;
+    border:4px solid var(--accent);box-shadow:0 3px 8px rgba(0,0,0,.2);
+  }
+  /* 右端: オプション縦並び */
+  .opts{flex:0 0 auto;display:flex;flex-direction:column;gap:12px}
+  .toggle{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--muted);cursor:pointer}
+  .toggle input{width:24px;height:24px;accent-color:var(--accent)}
+  select{
+    border:1.5px solid var(--rule);border-radius:12px;padding:10px 14px;font-size:16px;
+    background:#fff;color:var(--ink);max-width:220px;
+  }
+  .warn{
+    position:absolute;top:16px;right:36px;
+    font-size:13px;color:#b4540a;display:none;max-width:240px;text-align:right;
+  }
+  /* 縦持ち(非推奨)時の控えめなヒント */
+  .rotate-hint{
+    display:none;position:fixed;inset:0;background:var(--paper);z-index:99;
+    flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:40px;
+  }
+  .rotate-hint .ico{font-size:64px}
+  .rotate-hint h2{font-size:26px;color:var(--ink)}
+  .rotate-hint p{font-size:17px;color:var(--muted);max-width:360px;line-height:1.6}
+  .rotate-hint button{margin-top:10px;background:var(--accent);color:#fff;border:none;
+    border-radius:14px;padding:12px 26px;font-size:17px;font-weight:bold;cursor:pointer}
+  /* iPad縦 or スマホ縦: 回転ヒントを出す(横向き推奨アプリのため) */
+  @media (max-aspect-ratio:1/1) and (max-width:900px){
+    .rotate-hint{display:flex}
+  }
+  /* スライダーが詰まる狭幅では折り返し */
+  @media (max-width:980px){
+    .controls{flex-wrap:wrap;gap:20px;justify-content:center}
+    .sliders{order:3;flex-basis:100%;gap:30px}
+    .opts{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  }
+</style>
+</head>
+<body>
+  <div class="rotate-hint">
+    <div class="ico">↻</div>
+    <h2>Turn the iPad sideways</h2>
+    <p>This activity works best in landscape. Rotate to landscape and stand the iPad on the desk.</p>
+    <button onclick="this.parentElement.style.display='none'">Use it anyway</button>
+  </div>
+
+  <header>
+    <div class="brand">Phonics <small>listen &amp; write</small></div>
+    <div class="phases" id="phases"></div>
+  </header>
+
+  <main>
+    <div class="counter" id="counter"></div>
+    <div class="warn" id="warn">No speech voice on this device. Words still show.</div>
+    <div class="stage">
+      <div class="idle" id="idle">
+        <h1>Listen, then write.</h1>
+        <p>Tap play. A word is read aloud, then you write it on your paper before the next one. Use the sliders to set how fast it speaks and how long you get to write.</p>
+      </div>
+      <div class="word-wrap" id="wordWrap" style="display:none">
+        <div class="fourline"><div class="l top"></div><div class="l mid"></div><div class="l base"></div><div class="l bot"></div></div>
+        <div class="word" id="word"></div>
+      </div>
+      <div class="sound" id="sound"></div>
+    </div>
+  </main>
+
+  <div class="controls">
+    <div class="transport">
+      <button class="btn ghost" id="prevBtn" title="Previous">◀ Back</button>
+      <button class="btn primary" id="playBtn" title="Play / Pause">▶</button>
+      <button class="btn ghost" id="nextBtn" title="Next">Skip ▶</button>
+    </div>
+    <div class="sliders">
+      <div class="slider">
+        <div class="lab"><b>Speaking speed</b><span id="rateVal"></span></div>
+        <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="0.85">
+      </div>
+      <div class="slider">
+        <div class="lab"><b>Time to write</b><span id="gapVal"></span></div>
+        <input type="range" id="gap" min="1" max="9" step="0.5" value="4">
+      </div>
+    </div>
+    <div class="opts">
+      <label class="toggle"><input type="checkbox" id="repeat" checked> Say twice</label>
+      <label class="toggle"><input type="checkbox" id="shuffle"> Shuffle</label>
+      <label class="toggle"><input type="checkbox" id="showSound" checked> Sound hint</label>
+      <select id="voiceSel" title="Voice"></select>
+    </div>
+  </div>
+
+<script>
+/* ===== 単語データ(フォニックス。紙と同じ「1音ごとに例語3つ」順) ===== */
+const DATA = {
+  "Phase 1": {sound:"listening", words:[
+    "sun","sit","sock",   "mat","mum","map",    "top","tin","ten",    "pan","pig","pen",
+    "bat","bus","bed",     "cat","cup","can",   "cat","hat","mat",    "pig","big","dig",
+    "top","hop","mop",     "hen","ten","pen",   "sun","run","bun",    "sad","mad","bad",
+    "ant","apple","axe",   "egg","end","elf",   "ink","igloo","itch", "on","ox","off"]},
+  "Phase 2": {sound:"basic sounds", words:[
+    "sun","sit","sock",   "ant","apple","axe",  "tap","ten","top",    "pan","pig","pen",
+    "ink","igloo","itch",  "net","nut","nest",  "map","mum","mat",    "dog","dig","duck",
+    "gas","gum","goat",    "on","ox","otter",   "cat","cup","can",    "kit","key","kid",
+    "egg","end","elf",     "up","under","us",   "rat","run","red",    "hat","hen","hop"]},
+  "Phase 3": {sound:"digraphs", words:[
+    "chin","chip","much",  "ship","shop","fish","this","thin","moth","ring","song","king",
+    "rain","wait","sail",  "eel","feet","tree", "high","light","night","boat","coat","road",
+    "moon","zoo","food",   "book","look","foot","car","star","park", "fork","corn","born",
+    "fur","turn","burn",   "cow","now","owl",   "oil","coin","boil", "ear","hair","fair"]},
+  "Phase 4": {sound:"blends", words:[
+    "stop","step","star",  "spot","spin","spell","skip","skin","sky","snap","snail","snow",
+    "swim","swan","sweet", "trip","tree","train","drum","drop","dress","frog","free","fruit",
+    "grab","green","grass","clap","clock","clean","flag","fly","floor","black","blue","block",
+    "hand","sand","wind",  "tent","hunt","plant","jump","lamp","camp","nest","desk","mask"]},
+  "Phase 5": {sound:"spelling patterns", words:[
+    "rain","play","cake",  "tree","sea","happy","light","pie","time","boat","snow","home",
+    "moon","new","blue",   "fork","saw","ball", "fur","bird","her", "cow","out","loud",
+    "coin","boy","join",   "fly","tie","bright","chip","catch","rich","jam","cage","bridge",
+    "sun","city","face",   "cat","kit","duck",  "fan","photo","off","key","field","me"]},
+};
+const PHASES = Object.keys(DATA);
+
+/* ===== 状態 ===== */
+let phase = "Phase 1";
+let queue = [];
+let idx = -1;
+let playing = false;
+let timer = null;
+let voices = [];
+let chosenVoice = null;
+
+const $ = id => document.getElementById(id);
+const wordEl=$("word"), wordWrap=$("wordWrap"), idleEl=$("idle"),
+      soundEl=$("sound"), counterEl=$("counter"),
+      playBtn=$("playBtn"), rate=$("rate"), gap=$("gap"),
+      rateVal=$("rateVal"), gapVal=$("gapVal"),
+      repeatEl=$("repeat"), shuffleEl=$("shuffle"), showSoundEl=$("showSound"),
+      voiceSel=$("voiceSel"), warn=$("warn");
+
+/* ===== フェーズchips ===== */
+const phasesWrap=$("phases");
+PHASES.forEach(p=>{
+  const b=document.createElement("button");
+  b.className="chip"; b.textContent=p.replace("Phase ","Ph ");
+  b.setAttribute("aria-pressed", p===phase);
+  b.onclick=()=>{ phase=p; [...phasesWrap.children].forEach(c=>c.setAttribute("aria-pressed", c===b)); rebuild(); };
+  phasesWrap.appendChild(b);
+});
+
+/* ===== キュー構築 ===== */
+function rebuild(){
+  stop();
+  queue = DATA[phase].words.slice();
+  if(shuffleEl.checked) shuffle(queue);
+  idx=-1;
+  updateCounter();
+  showIdle();
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}}
+
+function showIdle(){ idleEl.style.display="block"; wordWrap.style.display="none"; soundEl.textContent=""; }
+function updateCounter(){ counterEl.textContent = idx>=0 ? `${idx+1} / ${queue.length}  ·  ${phase}` : ""; }
+
+/* ===== 音声 ===== */
+function loadVoices(){
+  voices = speechSynthesis.getVoices();
+  // 英語の女性音声を優先選択
+  const en = voices.filter(v=>/^en(-|_|$)/i.test(v.lang));
+  const femHints=/female|woman|samantha|victoria|karen|moira|tessa|serena|amelie|kate|fiona|zira|aria|jenny|sonia|libby|hazel/i;
+  const fem = en.filter(v=>femHints.test(v.name));
+  const pool = (fem.length?fem:en);
+  // セレクト構築
+  voiceSel.innerHTML="";
+  if(pool.length===0){ warn.style.display="block"; }
+  else warn.style.display="none";
+  pool.forEach((v,i)=>{
+    const o=document.createElement("option");
+    o.value=v.name; o.textContent=v.name.replace(/Microsoft|Google/gi,"").trim()+" · "+v.lang;
+    voiceSel.appendChild(o);
+  });
+  // デフォルト
+  chosenVoice = pool[0] || en[0] || voices[0] || null;
+  if(chosenVoice) voiceSel.value=chosenVoice.name;
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+voiceSel.onchange=()=>{ chosenVoice = voices.find(v=>v.name===voiceSel.value)||chosenVoice; };
+
+function speak(text, cb){
+  if(!chosenVoice || !('speechSynthesis' in window)){
+    // 音声がなくても読み上げ相当の時間だけ待って次へ
+    const est = Math.max(700, text.length*150 / parseFloat(rate.value));
+    if(cb) setTimeout(cb, est);
+    return;
+  }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.voice=chosenVoice; u.lang=chosenVoice.lang;
+  u.rate=parseFloat(rate.value); u.pitch=1.05;
+  let done=false; const go=()=>{ if(!done){done=true; if(cb) cb();} };
+  u.onend=go; u.onerror=go;
+  // 保険: onendが発火しない端末向けタイムアウト
+  const est = 900 + text.length*220 / parseFloat(rate.value);
+  setTimeout(go, est+1500);
+  speechSynthesis.speak(u);
+}
+
+/* ===== 再生フロー ===== */
+function playFrom(i){
+  idx=i;
+  if(idx>=queue.length){
+    // 章の終わり: 次のPhaseがあれば自動で続ける(連続再生)
+    if(advanceToNextPhase()){ return; }
+    stop(); idx=queue.length-1; updateCounter(); return;
+  }
+  idleEl.style.display="none"; wordWrap.style.display="flex";
+  const w=queue[idx];
+  // 表示
+  wordEl.classList.add("blink");
+  setTimeout(()=>{ wordEl.textContent=w; wordEl.classList.remove("blink"); },120);
+  soundEl.textContent = showSoundEl.checked ? "· "+w.split("").join(" ")+" ·" : "";
+  updateCounter();
+
+  // 読み上げ → (任意で2回) → 書く時間 → 次へ
+  const afterSpeak=()=>{
+    if(!playing) return;
+    const waitMs = parseFloat(gap.value)*1000;
+    timer=setTimeout(()=>{ if(playing) playFrom(idx+1); }, waitMs);
+  };
+  speak(w, ()=>{
+    if(!playing) return;
+    if(repeatEl.checked){
+      timer=setTimeout(()=> speak(w, afterSpeak), 450);
+    } else afterSpeak();
+  });
+}
+
+/* 次のPhaseへ移って連続再生。最後のPhaseなら false */
+function advanceToNextPhase(){
+  const cur = PHASES.indexOf(phase);
+  if(cur < 0 || cur >= PHASES.length-1) return false;  // 最終章
+  phase = PHASES[cur+1];
+  // タブの選択状態を更新(リンクは維持)
+  [...phasesWrap.children].forEach(c=>{
+    c.setAttribute("aria-pressed", c.textContent === phase.replace("Phase ","Ph "));
+  });
+  // 新しい章のキューを作って先頭から(playingは保ったまま)
+  queue = DATA[phase].words.slice();
+  if(shuffleEl.checked) shuffle(queue);
+  idx=-1;
+  if(playing){ playFrom(0); }
+  return true;
+}
+
+function play(){
+  if(queue.length===0) rebuild();
+  playing=true; playBtn.textContent="❚❚";
+  // iOS等で初回発話を解錠
+  if(idx<0 || idx>=queue.length) playFrom(0);
+  else playFrom(idx);
+}
+function pause(){
+  playing=false; playBtn.textContent="▶";
+  clearTimeout(timer); speechSynthesis.cancel();
+}
+function stop(){ pause(); }
+
+playBtn.onclick=()=> playing?pause():play();
+$("nextBtn").onclick=()=>{ clearTimeout(timer); speechSynthesis.cancel(); if(playing) playFrom(Math.min(idx+1,queue.length-1)); else { idx=Math.min(idx+1,queue.length-1); previewStep(); } };
+$("prevBtn").onclick=()=>{ clearTimeout(timer); speechSynthesis.cancel(); idx=Math.max(idx-1,0); if(playing) playFrom(idx); else previewStep(); };
+
+/* 停止中のスキップ/バックは表示＋一度読むだけ */
+function previewStep(){
+  if(idx<0) idx=0;
+  idleEl.style.display="none"; wordWrap.style.display="flex";
+  const w=queue[idx]; wordEl.textContent=w;
+  soundEl.textContent = showSoundEl.checked ? "· "+w.split("").join(" ")+" ·" : "";
+  updateCounter(); speak(w);
+}
+
+/* ===== スライダー表示 ===== */
+function paintRange(el){
+  const min=+el.min,max=+el.max,v=+el.value;
+  const pct=(v-min)/(max-min)*100;
+  el.style.backgroundSize=pct+"% 100%";
+}
+function syncLabels(){
+  rateVal.textContent = (+rate.value).toFixed(2)+"×";
+  gapVal.textContent = (+gap.value).toFixed(1)+" s";
+  paintRange(rate); paintRange(gap);
+}
+rate.oninput=()=>{ syncLabels(); };
+gap.oninput=()=>{ syncLabels(); };
+[shuffleEl].forEach(e=> e.onchange=rebuild);
+showSoundEl.onchange=()=>{ if(idx>=0){ const w=queue[idx]; soundEl.textContent=showSoundEl.checked?"· "+w.split("").join(" ")+" ·":""; } };
+
+/* 初期化 */
+syncLabels();
+rebuild();
+</script>
+</body>
+</html>
